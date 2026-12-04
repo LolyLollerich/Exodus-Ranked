@@ -57,6 +57,7 @@ function PlayerProfileContent() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [kits, setKits] = useState<Kit[]>([]);
   const [playerRanks, setPlayerRanks] = useState<KitRank[]>([]);
+  const [matchStats, setMatchStats] = useState({ wins: 0, losses: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -77,7 +78,7 @@ function PlayerProfileContent() {
 
       setProfile(profileData);
 
-      const [kitResult, rankResult] = await Promise.all([
+      const [kitResult, rankResult, tierTestResult, tournamentMatchResult] = await Promise.all([
         supabase
           .from("kits")
           .select("id, name")
@@ -88,16 +89,44 @@ function PlayerProfileContent() {
           .from("player_kit_ranks")
           .select("rank_code, kit_id, is_retired, kits(name)")
           .eq("player_id", profileData.id),
+
+        supabase
+          .from("tier_tests")
+          .select("player_id, opponent_id, player_score, opponent_score"),
+
+        supabase
+          .from("tournament_matches")
+          .select("player1_id, player2_id, winner_id")
+          .eq("status", "COMPLETED"),
       ]);
 
       if (!kitResult.error) {
         setKits(kitResult.data ?? []);
       }
 
-      if (!rankResult.error) {
-        setPlayerRanks(rankResult.data ?? []);
-      }
+      if (!rankResult.error) setPlayerRanks(rankResult.data ?? []);
 
+      if (!tierTestResult.error && !tournamentMatchResult.error) {
+        let wins = 0;
+        let losses = 0;
+        for (const test of tierTestResult.data ?? []) {
+          if (!test.opponent_id || test.player_score === null || test.opponent_score === null) continue;
+          if (test.player_id === profileData.id) {
+            if (test.player_score > test.opponent_score) wins++;
+            else losses++;
+          } else if (test.opponent_id === profileData.id) {
+            if (test.opponent_score > test.player_score) wins++;
+            else losses++;
+          }
+        }
+        for (const match of tournamentMatchResult.data ?? []) {
+          if (match.player1_id === profileData.id || match.player2_id === profileData.id) {
+            if (match.winner_id === profileData.id) wins++;
+            else losses++;
+          }
+        }
+        setMatchStats({ wins, losses });
+      }
       setLoading(false);
     }
 
@@ -202,6 +231,25 @@ function PlayerProfileContent() {
               }`}
             >
               {bestRank}
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-5 grid gap-5 sm:grid-cols-3">
+          <div className="rounded-2xl border border-white/10 bg-[#151120] p-6">
+            <div className="text-xs font-bold tracking-widest text-gray-500">WINS</div>
+            <div className="mt-3 text-4xl font-black text-green-400">{matchStats.wins}</div>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#151120] p-6">
+            <div className="text-xs font-bold tracking-widest text-gray-500">LOSSES</div>
+            <div className="mt-3 text-4xl font-black text-red-400">{matchStats.losses}</div>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#151120] p-6">
+            <div className="text-xs font-bold tracking-widest text-gray-500">WINRATE</div>
+            <div className="mt-3 text-4xl font-black text-purple-400">
+              {matchStats.wins + matchStats.losses > 0
+                ? `${((matchStats.wins / (matchStats.wins + matchStats.losses)) * 100).toFixed(1)}%`
+                : "—"}
             </div>
           </div>
         </section>

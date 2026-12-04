@@ -23,6 +23,9 @@ const ranks = [
 export default function TierTestManager() {
   const [requests, setRequests] = useState<Request[]>([]);
   const [selectedRanks, setSelectedRanks] = useState<Record<string, string>>({});
+  const [opponents, setOpponents] = useState<{ id: string; username: string }[]>([]);
+  const [selectedOpponents, setSelectedOpponents] = useState<Record<string, string>>({});
+  const [opponentScores, setOpponentScores] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
@@ -41,13 +44,28 @@ export default function TierTestManager() {
     }
 
     const rows = requestData ?? [];
+    const { data: allProfiles, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, username")
+      .order("username");
+
+    if (profilesError) {
+      setMessage("Error loading players: " + profilesError.message);
+      setLoading(false);
+      return;
+    }
+    setOpponents(allProfiles ?? []);
 
     const playerIds = [...new Set(rows.map((r) => r.player_id))];
     const kitIds = [...new Set(rows.map((r) => r.kit_id))];
 
     const [{ data: profiles }, { data: kits }] = await Promise.all([
-      supabase.from("profiles").select("id, username").in("id", playerIds),
-      supabase.from("kits").select("id, name").in("id", kitIds),
+      playerIds.length
+        ? supabase.from("profiles").select("id, username").in("id", playerIds)
+        : Promise.resolve({ data: [], error: null }),
+      kitIds.length
+        ? supabase.from("kits").select("id, name").in("id", kitIds)
+        : Promise.resolve({ data: [], error: null }),
     ]);
 
     const formatted: Request[] = rows.map((r) => ({
@@ -90,29 +108,43 @@ export default function TierTestManager() {
 
   async function completeTest(id: string) {
     const newRank = selectedRanks[id];
+    const opponentId = selectedOpponents[id];
+    const opponentScore = Number(opponentScores[id]);
 
     if (!newRank) {
       setMessage("Please select the test result first.");
       return;
     }
-
-    if (!window.confirm(`Save ${newRank} as the official new rank?`)) {
+    if (!opponentId) {
+      setMessage("Please select the actual opponent.");
+      return;
+    }
+    if (opponentScores[id] === undefined || opponentScores[id] === "" ||
+        !Number.isInteger(opponentScore) || opponentScore < 0 || opponentScore > 4) {
+      setMessage("For FT5, the opponent score must be between 0 and 4.");
+      return;
+    }
+    if (!window.confirm(`Save FT5 result 5-${opponentScore} and ${newRank} as the official new rank?`)) {
       return;
     }
 
     setMessage("");
-
     const { error } = await supabase.rpc("complete_tier_test", {
       p_request_id: id,
       p_new_rank: newRank,
+      p_opponent_id: opponentId,
+      p_player_score: 5,
+      p_opponent_score: opponentScore,
     });
-
     if (error) {
       setMessage("Error completing test: " + error.message);
       return;
     }
 
-    setMessage("Tier test completed and rank updated!");
+    setSelectedOpponents((current) => ({ ...current, [id]: "" }));
+    setOpponentScores((current) => ({ ...current, [id]: "" }));
+    setSelectedRanks((current) => ({ ...current, [id]: "" }));
+    setMessage(`Tier test saved: 5-${opponentScore}. Rank updated!`);
     await loadRequests();
   }
 
@@ -191,7 +223,34 @@ export default function TierTestManager() {
               )}
 
               {request.status === "APPROVED" && (
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-5 space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <select
+                      value={selectedOpponents[request.id] ?? ""}
+                      onChange={(e) => setSelectedOpponents((current) => ({
+                        ...current, [request.id]: e.target.value,
+                      }))}
+                      className="rounded-lg border border-white/10 bg-[#242436] p-3 text-white"
+                    >
+                      <option value="">Select actual opponent</option>
+                      {opponents.filter((player) => player.id !== request.player_id).map((player) => (
+                        <option key={player.id} value={player.id}>{player.username}</option>
+                      ))}
+                    </select>
+                    <div className="rounded-lg border border-white/10 bg-[#242436] p-3 text-sm text-gray-300">
+                      Your score: <strong className="text-white">5</strong>
+                    </div>
+                    <input
+                      type="number" min="0" max="4" step="1"
+                      value={opponentScores[request.id] ?? ""}
+                      onChange={(e) => setOpponentScores((current) => ({
+                        ...current, [request.id]: e.target.value,
+                      }))}
+                      placeholder="Opponent score (0–4)"
+                      className="rounded-lg border border-white/10 bg-[#242436] p-3 text-white"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-3">
                   <select
                     value={selectedRanks[request.id] ?? ""}
                     onChange={(e) =>
@@ -216,6 +275,7 @@ export default function TierTestManager() {
                   >
                     COMPLETE TEST
                   </button>
+                  </div>
                 </div>
               )}
             </div>

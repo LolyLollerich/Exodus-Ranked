@@ -6,7 +6,7 @@ import Link from "next/link";
 import AccountMenu from "@/app/components/AccountMenu";
 import { supabase } from "@/lib/supabase";
 
-const kits = ["Overall", "Mace", "Sword", "Axe", "Crystal", "UHC", "Spear", "Pot", "SMP"];
+const kits = ["Overall", "Mace", "Sword", "Axe", "Crystal", "UHC", "Spear", "Pot", "SMP", "Cart"];
 
 type Player = {
   name: string;

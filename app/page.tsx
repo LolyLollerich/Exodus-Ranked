@@ -210,7 +210,7 @@ const visiblePlayers = sortedPlayers.filter((player) =>
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-4 py-2 text-xs font-bold tracking-widest text-purple-300">
               <span className="h-2 w-2 animate-pulse rounded-full bg-purple-400" />
-              SEASON 1 · COMING SOON
+              SEASON 1 · Live Now
             </div>
 
             <h1 className="text-5xl font-black leading-[1.05] tracking-tight md:text-7xl">
@@ -530,9 +530,12 @@ const visiblePlayers = sortedPlayers.filter((player) =>
               HT1 is reserved for the official tournament champion.
               Compete, win and make history.
             </p>
-            <button className="mt-8 rounded-xl bg-white px-7 py-4 font-black text-purple-950 transition hover:bg-purple-100">
-              TOURNAMENTS COMING SOON
-            </button>
+            <button
+  onClick={() => window.location.href = "/tournaments"}
+  className="mt-8 rounded-xl bg-white px-7 py-4 font-black text-purple-950 transition hover:bg-purple-100"
+>
+  TOURNAMENTS
+</button>
           </div>
         </div>
       </section>

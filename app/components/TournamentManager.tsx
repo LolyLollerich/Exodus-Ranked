@@ -35,6 +35,8 @@ type TournamentMatch = {
   player1_id: string | null;
   player2_id: string | null;
   winner_id: string | null;
+  player1_score: number | null;
+  player2_score: number | null;
   next_match_id: string | null;
   status: "PENDING" | "COMPLETED" | "BYE";
 };
@@ -44,6 +46,7 @@ export default function TournamentManager() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [selectedWinners, setSelectedWinners] = useState<Record<string, string>>({});
+  const [matchScores, setMatchScores] = useState<Record<string, { player1: string; player2: string }>>({});
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -103,10 +106,25 @@ async function generateBracket(tournamentId: string) {
 }
 
 async function submitMatchResult(matchId: string) {
-  const winnerId = selectedWinners[matchId];
+  const score = matchScores[matchId];
+  const player1Score = Number(score?.player1);
+  const player2Score = Number(score?.player2);
 
-  if (!winnerId) {
-    setMessage("Please select a winner.");
+  if (
+    !score ||
+    score.player1 === "" ||
+    score.player2 === "" ||
+    !Number.isInteger(player1Score) ||
+    !Number.isInteger(player2Score) ||
+    player1Score < 0 ||
+    player2Score < 0 ||
+    player1Score > 10 ||
+    player2Score > 10 ||
+    (player1Score === 10 && player2Score >= 10) ||
+    (player2Score === 10 && player1Score >= 10) ||
+    (player1Score !== 10 && player2Score !== 10)
+  ) {
+    setMessage("Invalid FT10 score. One player must reach exactly 10, the other 0–9.");
     return;
   }
 
@@ -114,7 +132,8 @@ async function submitMatchResult(matchId: string) {
     "submit_tournament_match_result",
     {
       p_match_id: matchId,
-      p_winner_id: winnerId,
+      p_player1_score: player1Score,
+      p_player2_score: player2Score,
     }
   );
 
@@ -123,10 +142,10 @@ async function submitMatchResult(matchId: string) {
     return;
   }
 
-  setMessage("Match result saved!");
-  setSelectedWinners((current) => ({
+  setMessage(`Match result saved: ${player1Score}-${player2Score}!`);
+  setMatchScores((current) => ({
     ...current,
-    [matchId]: "",
+    [matchId]: { player1: "", player2: "" },
   }));
 
   await loadData();
@@ -724,6 +743,9 @@ return (
                             }`}
                           >
                             {player1}
+                            {match.status === "COMPLETED" && match.player1_score !== null && (
+                              <span className="float-right font-black">{match.player1_score}</span>
+                            )}
                             {winner === match.player1_id &&
                               winner !== null && (
                                 <span className="float-right">✓</span>
@@ -739,6 +761,9 @@ return (
                             }`}
                           >
                             {player2}
+                            {match.status === "COMPLETED" && match.player2_score !== null && (
+                              <span className="float-right font-black">{match.player2_score}</span>
+                            )}
                             {winner === match.player2_id &&
                               winner !== null && (
                                 <span className="float-right">✓</span>
@@ -750,28 +775,51 @@ return (
                           match.player1_id &&
                           match.player2_id && (
                             <div className="border-t border-white/5 p-3">
-                              <select
-                                value={
-                                  selectedWinners[match.id] ?? ""
-                                }
-                                onChange={(event) =>
-                                  setSelectedWinners((current) => ({
-                                    ...current,
-                                    [match.id]: event.target.value,
-                                  }))
-                                }
-                                className="mb-2 w-full rounded-lg border border-white/10 bg-[#20202c] p-2 text-sm text-white"
-                              >
-                                <option value="">
-                                  Select winner
-                                </option>
-                                <option value={match.player1_id}>
+                              <p className="mb-2 text-xs font-bold text-gray-400">FT10 SCORE</p>
+                              <div className="mb-3 grid grid-cols-2 gap-2">
+                                <label className="text-xs text-gray-400">
                                   {player1}
-                                </option>
-                                <option value={match.player2_id}>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="10"
+                                    step="1"
+                                    value={matchScores[match.id]?.player1 ?? ""}
+                                    onChange={(event) =>
+                                      setMatchScores((current) => ({
+                                        ...current,
+                                        [match.id]: {
+                                          player1: event.target.value,
+                                          player2: current[match.id]?.player2 ?? "",
+                                        },
+                                      }))
+                                    }
+                                    placeholder="0–10"
+                                    className="mt-1 w-full rounded-lg border border-white/10 bg-[#20202c] p-2 text-sm text-white"
+                                  />
+                                </label>
+                                <label className="text-xs text-gray-400">
                                   {player2}
-                                </option>
-                              </select>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="10"
+                                    step="1"
+                                    value={matchScores[match.id]?.player2 ?? ""}
+                                    onChange={(event) =>
+                                      setMatchScores((current) => ({
+                                        ...current,
+                                        [match.id]: {
+                                          player1: current[match.id]?.player1 ?? "",
+                                          player2: event.target.value,
+                                        },
+                                      }))
+                                    }
+                                    placeholder="0–10"
+                                    className="mt-1 w-full rounded-lg border border-white/10 bg-[#20202c] p-2 text-sm text-white"
+                                  />
+                                </label>
+                              </div>
 
                               <button
                                 onClick={() =>

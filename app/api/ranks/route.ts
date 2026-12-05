@@ -1,12 +1,22 @@
 
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
 
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  }
+);
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
 
-  const uuid = searchParams.get("uuid");
+  const uuid = searchParams.get("uuid")?.replace(/-/g, "").toLowerCase();
   const kitName = searchParams.get("kit");
 
   if (!uuid || !kitName) {
@@ -16,14 +26,14 @@ export async function GET(request: Request) {
     );
   }
 
-  // Minecraft-Spieler über seine UUID finden
-  const { data: profile, error: profileError } = await supabase
+  const { data: profile, error: profileError } = await supabaseAdmin
     .from("profiles")
     .select("id, username")
     .eq("minecraft_uuid", uuid)
     .maybeSingle();
 
   if (profileError) {
+    console.error("Profile error:", profileError);
     return NextResponse.json(
       { error: "Fehler beim Laden des Spielers." },
       { status: 500 }
@@ -37,8 +47,7 @@ export async function GET(request: Request) {
     );
   }
 
-  // Spielmodus finden
-  const { data: kit, error: kitError } = await supabase
+  const { data: kit, error: kitError } = await supabaseAdmin
     .from("kits")
     .select("id, name")
     .eq("name", kitName)
@@ -51,14 +60,14 @@ export async function GET(request: Request) {
     );
   }
 
-  // Aktuelle und gegebenenfalls ehemalige Ränge laden
-  const { data: ranks, error: rankError } = await supabase
+  const { data: ranks, error: rankError } = await supabaseAdmin
     .from("player_kit_ranks")
     .select("rank_code, is_retired")
     .eq("player_id", profile.id)
     .eq("kit_id", kit.id);
 
   if (rankError) {
+    console.error("Rank error:", rankError);
     return NextResponse.json(
       { error: "Fehler beim Laden des Ranges." },
       { status: 500 }
@@ -67,7 +76,6 @@ export async function GET(request: Request) {
 
   const currentRank = ranks?.find(rank => !rank.is_retired);
   const retiredRank = ranks?.find(rank => rank.is_retired);
-
   const rank = currentRank ?? retiredRank;
 
   if (!rank) {
@@ -82,6 +90,6 @@ export async function GET(request: Request) {
     uuid,
     kit: kit.name,
     rank: rank.rank_code,
-    retired: rank.is_retired
+    retired: rank.is_retired,
   });
 }

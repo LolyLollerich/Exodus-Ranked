@@ -59,7 +59,7 @@ export default function AccountMenu() {
       <div className="flex gap-2">
         <Link
           href="/login"
-          className="hidden rounded-lg border border-white/10 px-4 py-2 text-sm hover:bg-white/5 sm:block"
+          className="block rounded-lg border border-white/10 px-4 py-2 text-sm hover:bg-white/5"
         >
           Login
         </Link>

@@ -46,6 +46,7 @@ const rankColors: Record<string, string> = {
 };
 
 export default function Home() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [news, setNews] = useState<
   {
     id: string;
@@ -174,30 +175,65 @@ const visiblePlayers = sortedPlayers.filter((player) =>
   return (
     <main className="min-h-screen bg-[#090711] text-white">
       {/* NAVIGATION */}
-      <nav className="sticky top-0 z-50 border-b border-white/10 bg-[#0d0a18]/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <a href="#" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-600 text-xl font-black shadow-lg shadow-purple-600/30">
-              E
-            </div>
-            <div>
-              <div className="text-lg font-black tracking-wider">
-                EXODUS <span className="text-purple-400">RANKED</span>
-              </div>
-              <div className="text-[9px] tracking-[0.3em] text-gray-500">
-                COMPETITIVE MINECRAFT
-              </div>
-            </div>
-          
-          </a>
+<nav className="sticky top-0 z-50 border-b border-white/10 bg-[#0d0a18]/95 backdrop-blur-xl">
+  <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
 
-          <div className="hidden items-center gap-8 text-sm font-medium text-gray-400 md:flex">
-            <a href="#rankings" className="transition hover:text-purple-400">Rankings</a>
-            <a href="/players" className="transition hover:text-purple-400">Players</a>
-            <a href="/news" className="transition hover:text-purple-400">News</a>
-            <a href="/tournaments" className="transition hover:text-purple-400">Tournaments</a>
-          </div>
-          </div>
+    {/* LOGO */}
+    <a href="/" className="flex items-center gap-3">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-600 text-xl font-black shadow-lg shadow-purple-600/30">
+        E
+      </div>
+      <div>
+        <div className="text-lg font-black tracking-wider">
+          EXODUS <span className="text-purple-400">RANKED</span>
+        </div>
+        <div className="text-[9px] tracking-[0.3em] text-gray-500">
+          COMPETITIVE MINECRAFT
+        </div>
+      </div>
+    </a>
+
+    {/* DESKTOP NAVIGATION */}
+    <div className="hidden items-center gap-8 text-sm font-medium text-gray-400 md:flex">
+      <a href="#rankings" className="transition hover:text-purple-400">Rankings</a>
+      <a href="/players" className="transition hover:text-purple-400">Players</a>
+      <a href="/news" className="transition hover:text-purple-400">News</a>
+      <a href="/tournaments" className="transition hover:text-purple-400">Tournaments</a>
+    </div>
+
+    {/* MOBILE MENU BUTTON */}
+    <button
+      onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+      className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-2xl text-white md:hidden"
+      aria-label="Menü öffnen"
+      aria-expanded={mobileMenuOpen}
+    >
+      {mobileMenuOpen ? "×" : "☰"}
+    </button>
+  </div>
+
+  {/* MOBILE MENU */}
+  {mobileMenuOpen && (
+    <div className="border-t border-white/10 bg-[#100c1c] px-4 py-4 md:hidden">
+      <div className="flex flex-col gap-2">
+        {[
+          { name: "Rankings", href: "/#rankings" },
+          { name: "Players", href: "/players" },
+          { name: "News", href: "/news" },
+          { name: "Tournaments", href: "/tournaments" },
+        ].map((item) => (
+          <a
+            key={item.name}
+            href={item.href}
+            onClick={() => setMobileMenuOpen(false)}
+            className="rounded-xl px-4 py-3 font-medium text-gray-300 transition hover:bg-purple-500/10 hover:text-purple-400"
+          >
+            {item.name}
+          </a>
+        ))}
+      </div>
+    </div>
+  )}
 </nav>
 <AccountMenu />
 

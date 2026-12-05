@@ -26,12 +26,21 @@ export async function GET(request: Request) {
     );
   }
 
-  const { data: profile, error: profileError } = await supabaseAdmin
-    .from("profiles")
-    .select("id, username")
-    .eq("minecraft_uuid", uuid)
-    .maybeSingle();
+ const uuidWithDashes = uuid.replace(
+  /^(.{8})(.{4})(.{4})(.{4})(.{12})$/,
+  "$1-$2-$3-$4-$5"
+);
 
+const { data: profile, error: profileError } = await supabaseAdmin
+  .from("profiles")
+  .select("id, username")
+  .in("minecraft_uuid", [
+    uuid,
+    uuidWithDashes,
+    uuid.toUpperCase(),
+    uuidWithDashes.toUpperCase(),
+  ])
+  .maybeSingle();
   if (profileError) {
     console.error("Profile error:", profileError);
     return NextResponse.json(

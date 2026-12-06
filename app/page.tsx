@@ -47,6 +47,28 @@ const rankColors: Record<string, string> = {
 
 export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+useEffect(() => {
+  async function loadUserRole() {
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (!session) {
+      setUserRole(null);
+      return;
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", session.user.id)
+      .single();
+
+    setUserRole(profile?.role ?? null);
+  }
+
+  loadUserRole();
+}, []);
   const [news, setNews] = useState<
   {
     id: string;
@@ -199,6 +221,11 @@ const visiblePlayers = sortedPlayers.filter((player) =>
       <a href="/players" className="transition hover:text-purple-400">Players</a>
       <a href="/news" className="transition hover:text-purple-400">News</a>
       <a href="/tournaments" className="transition hover:text-purple-400">Tournaments</a>
+      {["operator", "admin", "tester"].includes(userRole ?? "") && (
+  <Link href="/operator" className="font-bold text-purple-400 transition hover:text-purple-300">
+    Operator
+  </Link>
+)}
     </div>
 
     {/* MOBILE MENU BUTTON */}
@@ -216,12 +243,15 @@ const visiblePlayers = sortedPlayers.filter((player) =>
   {mobileMenuOpen && (
     <div className="border-t border-white/10 bg-[#100c1c] px-4 py-4 md:hidden">
       <div className="flex flex-col gap-2">
-        {[
-          { name: "Rankings", href: "/#rankings" },
-          { name: "Players", href: "/players" },
-          { name: "News", href: "/news" },
-          { name: "Tournaments", href: "/tournaments" },
-        ].map((item) => (
+      {[
+  { name: "Rankings", href: "/#rankings" },
+  { name: "Players", href: "/players" },
+  { name: "News", href: "/news" },
+  { name: "Tournaments", href: "/tournaments" },
+  ...(["operator", "admin", "tester"].includes(userRole ?? "")
+    ? [{ name: "Operator", href: "/operator" }]
+    : []),
+].map((item) => (
           <a
             key={item.name}
             href={item.href}

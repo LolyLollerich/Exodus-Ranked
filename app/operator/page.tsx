@@ -369,7 +369,9 @@ if (profile.role === "tester") {
         <TournamentManager />
             </>
 )}
-        <TierTestManager />
+                <div id="tier-tests">
+          <TierTestManager />
+        </div>
       </div>
     </main>
   );

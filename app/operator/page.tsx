@@ -42,6 +42,7 @@ export default function OperatorPage() {
   const [selectedKit, setSelectedKit] = useState("");
   const [selectedRank, setSelectedRank] = useState("");
   const [message, setMessage] = useState("");
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadDashboard() {
@@ -60,13 +61,18 @@ export default function OperatorPage() {
         .eq("id", session.user.id)
         .single();
 
-      if (!profile || !["operator", "admin"].includes(profile.role)) {
-        setLoading(false);
-        return;
-      }
+    if (!profile || !["operator", "admin", "tester"].includes(profile.role)) {
+    setLoading(false);
+    return;
+}
 
-      setAuthorized(true);
+setUserRole(profile.role);
+setAuthorized(true);
 
+if (profile.role === "tester") {
+    setLoading(false);
+    return;
+}
       const [playerResult, kitResult, rankResult, playerRankResult] =
         await Promise.all([
           supabase.from("profiles").select("id, username").order("username"),
@@ -214,12 +220,18 @@ export default function OperatorPage() {
           <div className="text-xs font-bold tracking-[0.3em] text-purple-400">
             STAFF CONTROL CENTER
           </div>
-          <h1 className="mt-3 text-4xl font-black">OPERATOR DASHBOARD</h1>
-          <p className="mt-3 text-gray-400">
-            Manage official player rankings across all kits.
-          </p>
-        </div>
+          <h1 className="mt-3 text-4xl font-black">
+    {userRole === "tester" ? "TIER TEST DASHBOARD" : "OPERATOR DASHBOARD"}
+</h1>
 
+<p className="mt-3 text-gray-400">
+    {userRole === "tester"
+        ? "Review and manage player tier tests."
+        : "Manage official player rankings across all kits."}
+</p>
+        </div>
+{userRole !== "tester" && (
+  <>
         <section className="mt-10 rounded-2xl border border-white/10 bg-[#110e1c] p-8">
           <h2 className="text-xl font-black">ASSIGN PLAYER RANK</h2>
 
@@ -343,6 +355,8 @@ export default function OperatorPage() {
           <NewsManager />
         </section>
         <TournamentManager />
+            </>
+)}
         <TierTestManager />
       </div>
     </main>

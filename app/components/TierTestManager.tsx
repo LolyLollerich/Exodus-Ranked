@@ -85,27 +85,22 @@ export default function TierTestManager() {
     loadRequests();
   }, []);
 
-  async function updateStatus(id: string, status: "APPROVED" | "REJECTED") {
-    setMessage("");
+async function updateStatus(id: string, status: "APPROVED" | "REJECTED") {
+  setMessage("");
 
-    const { error } = await supabase
-      .from("tier_test_requests")
-      .update({
-        status,
-        reviewed_by: (await supabase.auth.getUser()).data.user?.id,
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq("id", id);
+  const { error } = await supabase.rpc("review_tier_test_request", {
+    p_request_id: id,
+    p_status: status,
+  });
 
-    if (error) {
-      setMessage("Error: " + error.message);
-      return;
-    }
-
-    setMessage(`Request ${status.toLowerCase()} successfully.`);
-    await loadRequests();
+  if (error) {
+    setMessage("Error: " + error.message);
+    return;
   }
 
+  setMessage(`Request ${status.toLowerCase()} successfully.`);
+  await loadRequests();
+}
   async function completeTest(id: string) {
     const newRank = selectedRanks[id];
     const opponentId = selectedOpponents[id];

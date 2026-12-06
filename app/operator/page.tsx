@@ -230,6 +230,18 @@ if (profile.role === "tester") {
         : "Manage official player rankings across all kits."}
 </p>
         </div>
+        {userRole === "tester" && (
+  <button
+    onClick={() =>
+      document.getElementById("tier-tests")?.scrollIntoView({
+        behavior: "smooth",
+      })
+    }
+    className="mt-8 rounded-xl bg-purple-600 px-7 py-4 font-black text-white transition hover:bg-purple-500"
+  >
+    TIER TESTS
+  </button>
+)}
 {userRole !== "tester" && (
   <>
         <section className="mt-10 rounded-2xl border border-white/10 bg-[#110e1c] p-8">

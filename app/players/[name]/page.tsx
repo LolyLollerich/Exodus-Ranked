@@ -94,10 +94,10 @@ function PlayerProfileContent() {
           .from("tier_tests")
           .select("player_id, opponent_id, player_score, opponent_score"),
 
-        supabase
-          .from("tournament_matches")
-          .select("player1_id, player2_id, winner_id")
-          .eq("status", "COMPLETED"),
+       supabase
+  .from("tournament_matches")
+  .select("player1_id, player2_id, player1_score, player2_score")
+  .eq("status", "COMPLETED"),
       ]);
 
       if (!kitResult.error) {
@@ -107,26 +107,36 @@ function PlayerProfileContent() {
       if (!rankResult.error) setPlayerRanks(rankResult.data ?? []);
 
       if (!tierTestResult.error && !tournamentMatchResult.error) {
-        let wins = 0;
-        let losses = 0;
-        for (const test of tierTestResult.data ?? []) {
-          if (!test.opponent_id || test.player_score === null || test.opponent_score === null) continue;
-          if (test.player_id === profileData.id) {
-            if (test.player_score > test.opponent_score) wins++;
-            else losses++;
-          } else if (test.opponent_id === profileData.id) {
-            if (test.opponent_score > test.player_score) wins++;
-            else losses++;
-          }
-        }
-        for (const match of tournamentMatchResult.data ?? []) {
-          if (match.player1_id === profileData.id || match.player2_id === profileData.id) {
-            if (match.winner_id === profileData.id) wins++;
-            else losses++;
-          }
-        }
-        setMatchStats({ wins, losses });
-      }
+  let wins = 0;
+  let losses = 0;
+
+  // Tier Tests
+  for (const test of tierTestResult.data ?? []) {
+    if (test.player_score === null || test.opponent_score === null) continue;
+
+    if (test.player_id === profileData.id) {
+      wins += test.player_score;
+      losses += test.opponent_score;
+    } else if (test.opponent_id === profileData.id) {
+      wins += test.opponent_score;
+      losses += test.player_score;
+    }
+  }
+
+  // Tournament Matches
+  for (const match of tournamentMatchResult.data ?? []) {
+    if (match.player1_id === profileData.id) {
+      wins += match.player1_score ?? 0;
+      losses += match.player2_score ?? 0;
+    } else if (match.player2_id === profileData.id) {
+      wins += match.player2_score ?? 0;
+      losses += match.player1_score ?? 0;
+    }
+  }
+
+  setMatchStats({ wins, losses });
+}
+      
       setLoading(false);
     }
 

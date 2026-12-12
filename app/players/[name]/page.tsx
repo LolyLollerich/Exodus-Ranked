@@ -115,12 +115,9 @@ function PlayerProfileContent() {
     if (test.player_score === null || test.opponent_score === null) continue;
 
     if (test.player_id === profileData.id) {
-      wins += test.player_score;
-      losses += test.opponent_score;
-    } else if (test.opponent_id === profileData.id) {
-      wins += test.opponent_score;
-      losses += test.player_score;
-    }
+  wins += test.player_score;
+  losses += test.opponent_score;
+}
   }
 
   // Tournament Matches
